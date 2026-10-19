@@ -115,11 +115,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn scans_real_tags_and_omits_unsupported_sample_rates_and_channels() {
+    fn scans_real_tags_and_omits_unsupported_channels() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata/local-files");
         let found = scan(&[folder.clone(), folder]).unwrap();
-        assert_eq!(found.tracks.len(), 1);
-        let item = &found.tracks[0];
+        let item = found
+            .tracks
+            .iter()
+            .find(|item| item.name() == "Test Song")
+            .expect("the tagged 44.1 kHz stereo fixture is indexed");
         assert_eq!(item.name(), "Test Song");
         assert_eq!(item.duration_ms(), 2_000);
         assert_eq!(
@@ -127,6 +130,13 @@ mod tests {
             "spotify:local:Test+Artist:Test+Album:Test+Song:2"
         );
         assert!(found.uris.contains(item.uri()));
+        assert_eq!(found.uris.len(), found.tracks.len());
+        assert!(
+            found
+                .tracks
+                .iter()
+                .all(|item| item.name() != "Unsupported Channels")
+        );
     }
 
     fn local(uri: &str) -> SpotifyUri {

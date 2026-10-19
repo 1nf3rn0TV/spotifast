@@ -211,6 +211,12 @@ struct PendingQueueAdd {
     write: Option<(u64, usize)>,
 }
 
+struct LocalQueueRow {
+    /// Cloud URI and occurrence this local row follows, or the queue's start.
+    after: Option<(String, usize)>,
+    item: PlayableItem,
+}
+
 /// Song links pasted into a playlist, in clipboard order, while some of
 /// the songs are still being looked up.
 struct PendingPaste {
@@ -6792,10 +6798,14 @@ impl App {
                     Err(error) => log::debug!("playback state unavailable: {error}"),
                 }
             }
-            ApiResponse::Queue { seq, result } => {
+            ApiResponse::Queue { seq, mut result } => {
                 if seq != self.queue_seq {
                     // A newer request supersedes this response.
                     return;
+                }
+                let local_rows = self.local_queue_rows();
+                if let (Some(local_rows), Ok(fetched)) = (&local_rows, &mut result) {
+                    Self::restore_local_queue_rows(fetched, &self.manual_queue, local_rows);
                 }
                 // Partial reads and read failures must preserve optimistic
                 // additions while Spotify is still accepting their writes.
@@ -6823,6 +6833,12 @@ impl App {
                 }
                 self.queue = Loadable::from_result(result);
                 self.reconcile_pending_queue();
+                if let (Some(local_rows), Loadable::Loaded(queue)) = (&local_rows, &mut self.queue)
+                {
+                    // Pending cloud additions may have supplied an anchor
+                    // that was absent from Spotify's answer.
+                    Self::restore_local_queue_rows(queue, &self.manual_queue, local_rows);
+                }
                 if let Some(queue) = self.queue.get() {
                     let uris: Vec<String> = queue
                         .queue
@@ -9576,11 +9592,28 @@ impl App {
 
     fn transfer(&mut self, device_id: String) {
         if Some(device_id.as_str()) == self.local_device_id.as_deref() {
+            let remote_source = matches!(self.target(), Target::Remote(Some(_)));
             self.selected_device = None;
             self.show_devices = false;
             if !self.local.is_active() {
                 // Connect transfers the active device's full playback state.
                 // A Web API snapshot may be stale and cannot recreate its queue.
+                if remote_source {
+                    // Files queued on this computer are absent from that
+                    // remote session, so its transfer must not revive them.
+                    for index in (0..self.manual_queue.len()).rev() {
+                        if self.manual_queue[index].starts_with("spotify:local:") {
+                            self.remove_manual_queue_row(index);
+                        }
+                    }
+                    self.pending_queue_adds
+                        .retain(|addition| !addition.item.uri().starts_with("spotify:local:"));
+                    if let Loadable::Loaded(queue) = &mut self.queue {
+                        queue
+                            .queue
+                            .retain(|item| !item.uri().starts_with("spotify:local:"));
+                    }
+                }
                 self.queue_start_pending = Some(Target::Local);
                 self.local_transfer_sequence = Some(self.local.track_sequence);
                 self.local_list = None;
@@ -10056,12 +10089,78 @@ impl App {
             .retain(|addition| addition.at.elapsed() < Duration::from_secs(30));
     }
 
+    /// Web API queue reads can omit files queued on this computer. Keep their
+    /// positions from the live manual queue, including separately queued copies of the
+    /// current song. Removed and consumed rows have already left that list.
+    // Adapted from spiraljng/spotifast's local-files branch, commit 7b8075d:
+    // https://github.com/spiraljng/spotifast/tree/7b8075d
+    fn local_queue_rows(&self) -> Option<Vec<LocalQueueRow>> {
+        if !self.queue_locally_reorderable() {
+            return None;
+        }
+        let mut rows = Vec::new();
+        let mut occurrences = HashMap::new();
+        let mut after = None;
+        for uri in &self.manual_queue {
+            if uri.starts_with("spotify:local:") {
+                rows.push(LocalQueueRow {
+                    after: after.clone(),
+                    item: self.optimistic_queue_item(uri, ""),
+                });
+            } else {
+                let occurrence = occurrences.entry(uri).or_insert(0);
+                *occurrence += 1;
+                after = Some((uri.clone(), *occurrence));
+            }
+        }
+        Some(rows)
+    }
+
+    fn restore_local_queue_rows(queue: &mut Queue, manual: &[String], rows: &[LocalQueueRow]) {
+        // Replace only local occurrences in the identifiable manual prefix.
+        // A later local context row, even with the same URI, stays intact.
+        let mut prefix_left = Self::end_of_queued_rows(&queue.queue, manual);
+        queue.queue.retain(|item| {
+            if prefix_left == 0 {
+                return true;
+            }
+            prefix_left -= 1;
+            !item.uri().starts_with("spotify:local:")
+        });
+        let tail = Self::end_of_queued_rows(&queue.queue, manual);
+        // Resolve anchors before inserting: a later context copy of a
+        // missing manual song must not carry a local row into Next up.
+        let mut positioned: Vec<_> = rows
+            .iter()
+            .map(|row| {
+                let at = match &row.after {
+                    Some((uri, occurrence)) => queue.queue[..tail]
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, item)| item.uri() == uri)
+                        .nth(occurrence - 1)
+                        .map_or(tail, |(at, _)| at + 1),
+                    None => 0,
+                };
+                (at, &row.item)
+            })
+            .collect();
+        // Spotify may report cloud rows in another order. Sorting the
+        // original positions keeps them valid while reverse insertion
+        // preserves consecutive local rows at each anchor.
+        positioned.sort_by_key(|(at, _)| *at);
+        for (at, item) in positioned.into_iter().rev() {
+            queue.queue.insert(at, item.clone());
+        }
+    }
+
     /// Restores pending additions missing from a stale fetched queue.
     fn reconcile_pending_queue(&mut self) {
         self.expire_pending_queue_adds();
         if self.pending_queue_adds.is_empty() {
             return;
         }
+        let local_target = self.queue_locally_reorderable();
         let Loadable::Loaded(queue) = &mut self.queue else {
             return;
         };
@@ -10073,12 +10172,24 @@ impl App {
         // A fetched or currently playing addition is no longer pending.
         let current = self.current_track_uri();
         self.pending_queue_adds.retain(|addition| {
-            !fetched.contains(addition.item.uri())
-                && current.as_deref() != Some(addition.item.uri())
+            if addition.item.uri().starts_with("spotify:local:") {
+                // These rows are restored from manual_queue separately.
+                // A URI equal to the current song may still be queued again.
+                local_target
+                    && self
+                        .manual_queue
+                        .get(addition.manual_index)
+                        .map(String::as_str)
+                        == Some(addition.item.uri())
+            } else {
+                !fetched.contains(addition.item.uri())
+                    && current.as_deref() != Some(addition.item.uri())
+            }
         });
         let missing: Vec<PlayableItem> = self
             .pending_queue_adds
             .iter()
+            .filter(|addition| !addition.item.uri().starts_with("spotify:local:"))
             .map(|addition| addition.item.clone())
             .collect();
         let at = match &self.queue {
@@ -26103,6 +26214,325 @@ mod tests {
             })
             .collect();
         assert_eq!(queued, [item.uri(), "spotify:track:cloud", item.uri()]);
+    }
+
+    #[test]
+    fn fetched_queue_keeps_local_occurrences_beside_repeated_cloud_rows() {
+        let (mut app, item) = indexed_local_app();
+        let local = item.uri();
+        let cloud = "spotify:track:cloud";
+        let context = "spotify:track:context";
+        let expected = [local, local, cloud, local, cloud, local, local, context];
+        app.queue = loaded_queue("spotify:track:current", &expected);
+        app.manual_queue = expected[..expected.len() - 1]
+            .iter()
+            .map(|uri| uri.to_string())
+            .collect();
+        app.pending_queue_adds.push(PendingQueueAdd {
+            item: item.clone(),
+            at: Instant::now() - Duration::from_secs(31),
+            manual_index: 0,
+            write: None,
+        });
+        app.queue_reorder_pending = Some(Instant::now());
+        for _ in 0..2 {
+            app.handle_api(ApiResponse::Queue {
+                seq: app.queue_seq,
+                result: Ok(Queue {
+                    currently_playing: Some(queued_song("spotify:track:current")),
+                    queue: vec![queued_song(cloud), queued_song(cloud), queued_song(context)],
+                }),
+            });
+            assert_eq!(queue_uris(&app).1, expected);
+            assert_eq!(app.queued_rows_len(), expected.len() - 1);
+            assert!(app.pending_queue_adds.is_empty());
+            assert!(app.queue_reorder_pending.is_none());
+            assert_eq!(app.queue_stale_retries, 0);
+        }
+    }
+
+    #[test]
+    fn fetched_queue_keeps_queued_copies_of_the_current_local_song() {
+        let (mut app, item) = indexed_local_app();
+        app.local.track.as_mut().unwrap().uri = item.uri().into();
+        let expected = [item.uri(), "spotify:track:cloud", item.uri()];
+        app.queue = loaded_queue(item.uri(), &expected);
+        app.manual_queue = expected.iter().map(|uri| uri.to_string()).collect();
+        for index in [0, 2] {
+            app.pending_queue_adds.push(PendingQueueAdd {
+                item: item.clone(),
+                at: Instant::now(),
+                manual_index: index,
+                write: None,
+            });
+        }
+        app.handle_api(ApiResponse::Queue {
+            seq: app.queue_seq,
+            result: Ok(Queue {
+                currently_playing: Some(item.clone()),
+                queue: vec![queued_song("spotify:track:cloud")],
+            }),
+        });
+        assert_eq!(queue_uris(&app).1, expected);
+        assert_eq!(app.pending_queue_adds.len(), 2);
+    }
+
+    #[test]
+    fn a_missing_cloud_anchor_does_not_attach_a_local_row_to_its_context_copy() {
+        let (mut app, item) = indexed_local_app();
+        let cloud_a = "spotify:track:a";
+        let cloud_b = "spotify:track:b";
+        let context = "spotify:track:context";
+        app.manual_queue = vec![cloud_a.into(), item.uri().into(), cloud_b.into()];
+        app.queue = loaded_queue(
+            "spotify:track:current",
+            &[cloud_a, item.uri(), cloud_b, context, cloud_a],
+        );
+        app.handle_api(ApiResponse::Queue {
+            seq: app.queue_seq,
+            result: Ok(Queue {
+                currently_playing: Some(queued_song("spotify:track:current")),
+                queue: [cloud_b, context, cloud_a]
+                    .iter()
+                    .map(|uri| queued_song(uri))
+                    .collect(),
+            }),
+        });
+        assert_eq!(queue_uris(&app).1, [cloud_b, item.uri(), context, cloud_a]);
+        assert_eq!(app.queued_rows_len(), 2);
+    }
+
+    #[test]
+    fn fetched_local_context_rows_survive_with_or_without_a_manual_copy() {
+        for manual_copy in [false, true] {
+            let (mut app, item) = indexed_local_app();
+            let context = "spotify:track:context";
+            let expected = if manual_copy {
+                app.manual_queue = vec![item.uri().into()];
+                vec![item.uri(), context, item.uri()]
+            } else {
+                vec![item.uri(), context]
+            };
+            app.handle_api(ApiResponse::Queue {
+                seq: app.queue_seq,
+                result: Ok(Queue {
+                    currently_playing: Some(queued_song("spotify:track:current")),
+                    queue: expected
+                        .iter()
+                        .map(|uri| {
+                            if *uri == item.uri() {
+                                item.clone()
+                            } else {
+                                queued_song(uri)
+                            }
+                        })
+                        .collect(),
+                }),
+            });
+            assert_eq!(queue_uris(&app).1, expected);
+            assert_eq!(app.queued_rows_len(), usize::from(manual_copy));
+        }
+    }
+
+    #[test]
+    fn local_rows_follow_cloud_additions_still_missing_from_the_fetched_queue() {
+        let (mut app, item) = indexed_local_app();
+        let cloud = "spotify:track:cloud";
+        let context = "spotify:track:context";
+        app.queue = loaded_queue("spotify:track:current", &[context]);
+        app.show_queued_song(cloud, "Cloud");
+        app.show_queued_song(item.uri(), item.name());
+        app.handle_api(ApiResponse::Queue {
+            seq: app.queue_seq,
+            result: Ok(Queue {
+                currently_playing: Some(queued_song("spotify:track:current")),
+                queue: vec![queued_song(context)],
+            }),
+        });
+        assert_eq!(queue_uris(&app).1, [cloud, item.uri(), context]);
+    }
+
+    #[test]
+    fn removed_and_cleared_local_rows_are_not_restored_from_stale_answers() {
+        for clear in [false, true] {
+            let (mut app, item) = indexed_local_app();
+            let context = "spotify:track:context";
+            let original = [item.uri(), item.uri(), context];
+            app.queue = loaded_queue("spotify:track:current", &original);
+            app.manual_queue = vec![item.uri().into(), item.uri().into()];
+            if clear {
+                app.clear_queue();
+            } else {
+                app.remove_from_queue(vec![(0, item.uri().into())]);
+            }
+            // Even an answer accepted after the stale-response budget may
+            // only restore local occurrences still in the manual queue.
+            app.queue_stale_retries = QUEUE_STALE_RETRIES;
+            app.handle_api(ApiResponse::Queue {
+                seq: app.queue_seq,
+                result: Ok(Queue {
+                    currently_playing: Some(queued_song("spotify:track:current")),
+                    queue: vec![queued_song(context)],
+                }),
+            });
+            let expected = if clear {
+                vec![context]
+            } else {
+                vec![item.uri(), context]
+            };
+            assert_eq!(queue_uris(&app).1, expected);
+        }
+    }
+
+    #[test]
+    fn consumed_local_rows_are_not_restored_but_later_copies_remain() {
+        for copies in [1, 2] {
+            let (mut app, item) = indexed_local_app();
+            let context = "spotify:track:context";
+            app.manual_queue = vec![item.uri().into(); copies];
+            let mut original = vec![item.uri(); copies];
+            original.push(context);
+            app.queue = loaded_queue("spotify:track:current", &original);
+            app.local.track.as_mut().unwrap().uri = item.uri().into();
+            app.on_now_playing_changed();
+            assert_eq!(app.manual_queue.len(), copies - 1);
+            app.handle_api(ApiResponse::Queue {
+                seq: app.queue_seq,
+                result: Ok(Queue {
+                    currently_playing: Some(item.clone()),
+                    queue: vec![queued_song(context)],
+                }),
+            });
+            let mut expected = vec![item.uri(); copies - 1];
+            expected.push(context);
+            assert_eq!(queue_uris(&app).1, expected);
+        }
+    }
+
+    #[test]
+    fn a_remote_queue_refresh_does_not_restore_local_rows_or_pending_adds() {
+        let (mut app, item) = indexed_local_app();
+        app.queue = loaded_queue("spotify:track:current", &[]);
+        app.show_queued_song(item.uri(), item.name());
+        app.local_ready = false;
+        app.local.playback = Playback::Stopped;
+        app.selected_device = Some("phone".into());
+        app.handle_api(ApiResponse::Queue {
+            seq: app.queue_seq,
+            result: Ok(Queue {
+                currently_playing: Some(queued_song("spotify:track:current")),
+                queue: vec![queued_song("spotify:track:remote")],
+            }),
+        });
+        assert_eq!(queue_uris(&app).1, ["spotify:track:remote"]);
+        assert!(app.pending_queue_adds.is_empty());
+    }
+
+    #[test]
+    fn transferring_back_discards_old_local_rows_and_preserves_the_remote_cloud_queue() {
+        let (mut app, item) = indexed_local_app();
+        let cloud_a = "spotify:track:a";
+        let cloud_b = "spotify:track:b";
+        let remote_current = "spotify:track:remote";
+        let context = "spotify:track:context";
+        app.local_device_id = Some("this-computer".into());
+        app.queue = loaded_queue("spotify:track:current", &[context]);
+        for uri in [cloud_a, item.uri(), cloud_b, item.uri(), cloud_a] {
+            app.show_queued_song(uri, "Queued song");
+        }
+        app.transfer("phone".into());
+        app.handle_local(LocalState {
+            playback: Playback::Stopped,
+            ..app.local.clone()
+        });
+        app.remote = Some(RemoteSnapshot {
+            state: PlaybackState {
+                item: Some(queued_song(remote_current)),
+                device: Some(crate::api::models::Device {
+                    id: Some("phone".into()),
+                    is_active: true,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            received_at: Instant::now(),
+        });
+        app.on_now_playing_changed();
+        app.backend.take_player_commands();
+        app.transfer("this-computer".into());
+
+        assert_eq!(app.manual_queue, [cloud_a, cloud_b, cloud_a]);
+        assert_eq!(queue_uris(&app).1, [cloud_a, cloud_b, cloud_a, context]);
+        assert_eq!(app.pending_queue_adds.len(), 3);
+        for (index, addition) in app.pending_queue_adds.iter().enumerate() {
+            assert_eq!(addition.manual_index, index);
+            assert_eq!(addition.item.uri(), app.manual_queue[index]);
+        }
+        assert_eq!(
+            app.backend.take_player_commands(),
+            [PlayerCommand::Transfer]
+        );
+
+        app.handle_local(LocalState {
+            playback: Playback::Paused,
+            track: Some(crate::player::LocalTrack {
+                uri: remote_current.into(),
+                ..Default::default()
+            }),
+            track_sequence: app.local.track_sequence + 1,
+            ..app.local.clone()
+        });
+        app.handle_api(ApiResponse::Queue {
+            seq: app.queue_seq,
+            result: Ok(Queue {
+                currently_playing: Some(queued_song(remote_current)),
+                queue: [cloud_a, cloud_b, cloud_a, context]
+                    .iter()
+                    .map(|uri| queued_song(uri))
+                    .collect(),
+            }),
+        });
+        assert_eq!(app.manual_queue, [cloud_a, cloud_b, cloud_a]);
+        assert_eq!(queue_uris(&app).1, [cloud_a, cloud_b, cloud_a, context]);
+        assert!(app.pending_queue_adds.is_empty());
+
+        // Selecting an already active local player keeps newly queued files.
+        app.show_queued_song(item.uri(), item.name());
+        app.transfer("this-computer".into());
+        assert_eq!(app.manual_queue, [cloud_a, cloud_b, cloud_a, item.uri()]);
+        assert_eq!(app.pending_queue_adds.len(), 1);
+        assert!(app.backend.take_player_commands().is_empty());
+    }
+
+    #[test]
+    fn selecting_a_stopped_local_player_without_a_remote_source_keeps_its_local_queue() {
+        let (mut app, item) = indexed_local_app();
+        let cloud = "spotify:track:cloud";
+        let context = "spotify:track:context";
+        app.local_device_id = Some("this-computer".into());
+        app.local.playback = Playback::Stopped;
+        app.selected_device = None;
+        app.remote = None;
+        app.queue = loaded_queue("spotify:track:current", &[context]);
+        for uri in [item.uri(), cloud, item.uri()] {
+            app.show_queued_song(uri, "Queued song");
+        }
+        let manual = app.manual_queue.clone();
+        assert_eq!(app.target(), Target::Local);
+        app.backend.take_player_commands();
+        app.transfer("this-computer".into());
+
+        assert_eq!(app.manual_queue, manual);
+        assert_eq!(queue_uris(&app).1, [item.uri(), cloud, item.uri(), context]);
+        assert_eq!(app.pending_queue_adds.len(), 3);
+        for (index, addition) in app.pending_queue_adds.iter().enumerate() {
+            assert_eq!(addition.manual_index, index);
+            assert_eq!(addition.item.uri(), app.manual_queue[index]);
+        }
+        assert_eq!(
+            app.backend.take_player_commands(),
+            [PlayerCommand::Transfer]
+        );
     }
 
     #[test]

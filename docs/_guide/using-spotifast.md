@@ -218,8 +218,9 @@ sources and existing local-file playback from Spotify playlists.
 
 Open **Local Files** in the Library sidebar to browse the indexed songs.
 Filter or sort the table, choose **Play** to start its displayed songs, or
-double-click a song to start there. **Add to queue** and **Play next** mix
-local songs with Spotify songs while this computer is the active player.
+double-click a song to start there. Local-file **Add to queue** and **Play next**
+require a pending playback engine update and are not supported in this build.
+See [playback capabilities](/what-spotify-allows/#librespot-playback).
 Local files cannot play on another Connect device or be added to Spotify
 playlists from Spotifast. Playback still requires Spotify Premium and
 **Set up playback here** in the device menu.

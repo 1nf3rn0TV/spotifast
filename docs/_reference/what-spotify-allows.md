@@ -156,7 +156,7 @@ librespot provides:
 - Songs and podcast episodes.
 - Local files from source folders chosen in Settings, including their
   subfolders. **Show Local Files** adds a Library page for browsing and
-  queueing them. Spotifast reuses librespot's tag lookup so the page and player
+  playing them. Spotifast reuses librespot's tag lookup so the page and player
   agree on each `spotify:local:` URI. Existing local entries in Spotify
   playlists resolve through the same lookup, matching artist, album, title
   and length. Supported playback is MP3 and FLAC at 44.1 kHz stereo. The
@@ -174,6 +174,14 @@ Spotifast uses a small librespot fork: librespot's development branch with a
 few patches that are also proposed upstream, such as normalisation data for the
 visualisers and an event for rejected audio keys. They are listed in
 `Cargo.toml` and dropped as librespot merges them.
+
+The local-file engine updates build on spiraljng's
+[sample-rate conversion](https://github.com/spiraljng/librespot/commit/a4bc693865a2a88ed056b2a0c7f75cb2e6b695a0)
+and [local queue support](https://github.com/spiraljng/librespot/commit/1f8d10a4c03b32d01030575cbf166ea999d513df).
+The port is proposed in [librespot PR #1838](https://github.com/librespot-org/librespot/pull/1838)
+and is pending inclusion in Spotifast's approved librespot dependency.
+The current dependency remains limited to 44.1 kHz stereo and cannot queue
+`spotify:local:` entries.
 
 ## Not available
 

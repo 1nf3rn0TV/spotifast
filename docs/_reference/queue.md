@@ -19,8 +19,9 @@ These are the rules the app follows. The queue tests in `src/app.rs`
 check every one of them.
 
 The Library's **Local Files** page plays the indexed songs in its displayed
-order. Its songs can be mixed with Spotify songs in **Playing next**, using
-**Add to queue** or **Play next**. Local files only play on this computer;
+order. Mixing local songs with Spotify songs in **Playing next** needs a
+pending playback engine update; local-file **Add to queue** and **Play next**
+are not supported in this build. Local files only play on this computer;
 they cannot be sent to another Connect device or added to a Spotify playlist
 from Spotifast. Playback still needs Spotify Premium and playback on this
 computer to be set up. See [Local files](/using-spotifast/#local-files).
