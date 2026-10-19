@@ -1252,6 +1252,47 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 uris.insert(crate::app::local_file_key(DEMO_LOCAL_FOUND));
                 app.local_files = Some(("/home/you/Music".into(), std::sync::Arc::new(uris)));
             }
+            "local-library" | "local-library-offline" => {
+                play_here(app);
+                app.local.playback = crate::player::Playback::Paused;
+                let items: Vec<_> = ["Kitchen Demo", "Evening Rehearsal", "Field Recording"]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, name)| {
+                        PlayableItem::Track(Track {
+                            uri: format!(
+                                "spotify:local:Demo+Artist:Home+Recordings:Demo+{index}:180"
+                            ),
+                            name: name.into(),
+                            is_local: true,
+                            duration_ms: 180_000,
+                            artists: vec![ArtistRef {
+                                name: "Demo Artist".into(),
+                                ..Default::default()
+                            }],
+                            album: Some(Album {
+                                name: "Home Recordings".into(),
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        })
+                    })
+                    .collect();
+                let uris = items
+                    .iter()
+                    .map(|item| crate::app::local_file_key(item.uri()))
+                    .collect();
+                app.settings.show_local_files = true;
+                app.settings.local_files_sources = vec!["/home/you/Music".into()];
+                app.local_files = Some(("/home/you/Music".into(), std::sync::Arc::new(uris)));
+                app.local_library = Loadable::Loaded(std::sync::Arc::new(items));
+                app.local_files_scanning = false;
+                app.local_files_error = None;
+                app.local_files_revision = app.local_files_revision.wrapping_add(1);
+                if surface == "local-library-offline" {
+                    app.network_reachable = false;
+                }
+            }
             "rtl" => {
                 if let Some(page) = app.playlist_pages.get_mut("pl1") {
                     for (item, &(title, artist, album)) in
@@ -5043,7 +5084,30 @@ mod tests {
         assert_eq!(rows(&app), [true, true, false, true, false]);
         let (_, mut app) = accessible_app("local-files");
         apply_flags(&mut app, Some("playlist:pl1"), Some("local-files"));
+        play_here(&mut app);
+        app.local.playback = crate::player::Playback::Paused;
         assert_eq!(rows(&app), [true, true, true, true, false]);
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn indexed_local_files_remain_visible_and_playable_offline() {
+        let (ctx, mut app) = accessible_app("local-library-offline");
+        apply_flags(&mut app, Some("local-files"), Some("local-library-offline"));
+        let items = app.local_library.get().unwrap();
+        assert_eq!(items.len(), 3);
+        assert!(items.iter().all(|item| app.row_playable(item)));
+        assert!(!app.network_reachable);
+        let view = crate::ui::local_files::show;
+        view_frame(&ctx, &mut app, vec![], view);
+        let painted = view_frame(&ctx, &mut app, vec![], view);
+        assert!(painted.iter().any(|(text, _)| text == "Kitchen Demo"));
+        assert!(!painted.iter().any(|(text, _)| text == "You're offline"));
+        assert_eq!(
+            Page::decode(&Page::LocalFiles.encode()),
+            Some(Page::LocalFiles)
+        );
+        app.backend.shutdown();
     }
 
     #[cfg(feature = "demo")]
@@ -7502,6 +7566,7 @@ mod tests {
             Page::TopSongs,
             Page::Search,
             Page::LikedSongs,
+            Page::LocalFiles,
             Page::Albums,
             Page::Artists,
             Page::Podcasts,

@@ -166,7 +166,8 @@ When you start a song from a sorted playlist or Liked Songs, it appears in
 the player bar straight away while playback connects. Sorting changes the
 order you hear without rearranging the playlist saved on Spotify.
 
-Sorted and filtered views omit unavailable songs and local files from playback.
+Sorted and filtered views skip unavailable songs and local files missing from
+your source folders.
 The rows stay visible, and selecting a repeated song starts that occurrence. Filtering a playlist or Liked Songs plays only the matching songs,
 including repeated entries. Play is disabled when the view has no playable
 songs; it never falls back to the unfiltered playlist in that case. Clearing
@@ -205,6 +206,35 @@ Double-click a playlist, Liked Songs, album, artist, or podcast row in the
 Library sidebar to start playing it. A single click still opens the row's page.
 Pointing at a row's cover art also shows a play button, but only when the
 sidebar is not in compact mode.
+
+## Local files
+
+In **Settings > Playback on this computer**, turn on **Show Local Files**.
+Choose **Add a source** and select a music folder. Add more sources the same
+way; their subfolders are included. A folder saved by an older version stays
+in the list. **Remove** stops indexing a source without deleting its files.
+Turning off **Show Local Files** hides the Library entry while keeping your
+sources and existing local-file playback from Spotify playlists.
+
+Open **Local Files** in the Library sidebar to browse the indexed songs.
+Filter or sort the table, choose **Play** to start its displayed songs, or
+double-click a song to start there. **Add to queue** and **Play next** mix
+local songs with Spotify songs while this computer is the active player.
+Local files cannot play on another Connect device or be added to Spotify
+playlists from Spotifast. Playback still requires Spotify Premium and
+**Set up playback here** in the device menu.
+
+Supported playback is **MP3 and FLAC at 44.1 kHz stereo**. The scanner may
+find MP4 and M4P files, but their usual AAC audio is not enabled in this build.
+Unsupported codecs, sample rates and channel layouts are omitted from the list.
+WebM and video files are unsupported. The list uses the same metadata lookup
+as librespot playback, so songs with identical artist, album, title and
+length appear once. Files stay on your computer.
+
+Choose **Rescan** after adding files or changing their tags. Source changes
+and Rescan restart playback on this computer so the player's file lookup
+matches the Library. Scans run in the background; an inaccessible source
+shows an error. Check that the folder or drive is available, then rescan.
 
 ## Playing a song from search
 
