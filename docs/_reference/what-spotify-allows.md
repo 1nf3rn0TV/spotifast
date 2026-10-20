@@ -154,13 +154,19 @@ librespot provides:
   playback session. Sonos receivers are discovered on the local network;
   the Web API alone cannot start or control them.
 - Songs and podcast episodes.
-- Local files that a playlist lists, played from the local files folder chosen
-  in Settings and its subfolders. Spotify keeps only a local file's artist,
-  album, title and length, so the player matches each `spotify:local:` entry
-  to the MP3, MP4, M4P or FLAC file whose tags and length give the same.
-  Only 44.1 kHz files play. The player reads the folder when local playback
-  starts, so songs added later play after the next restart. See
-  [issue #3](https://github.com/crmne/spotifast/issues/3).
+- Local files from the folder chosen in Settings, including its subfolders.
+  Configuring the folder adds a **Local Files** Library page for browsing and
+  playing them. Spotifast reuses librespot's tag lookup so the page and player
+  agree on each `spotify:local:` URI. Existing local entries in Spotify
+  playlists resolve through the same lookup, matching artist, album, title
+  and length. Supported playback is MP3 and FLAC at 44.1 kHz stereo. The
+  scanner also recognises MP4 and M4P, but this build does not enable the AAC
+  decoder they commonly need. Files the decoder cannot play are omitted from
+  the index. WebM and video playback are unsupported;
+  additional formats need upstream scanner and decoder support. **Rescan**
+  and folder changes restart local playback to refresh the player's lookup.
+  Files stay on this computer. See [Local files](/using-spotifast/#local-files)
+  and [issue #3](https://github.com/crmne/spotifast/issues/3).
 
 Spotify Premium is required. librespot cannot play audio with a free account.
 
@@ -168,6 +174,14 @@ Spotifast uses a small librespot fork: librespot's development branch with a
 few patches that are also proposed upstream, such as normalisation data for the
 visualisers and an event for rejected audio keys. They are listed in
 `Cargo.toml` and dropped as librespot merges them.
+
+The local-file engine updates build on spiraljng's
+[sample-rate conversion](https://github.com/spiraljng/librespot/commit/a4bc693865a2a88ed056b2a0c7f75cb2e6b695a0)
+and [local queue support](https://github.com/spiraljng/librespot/commit/1f8d10a4c03b32d01030575cbf166ea999d513df).
+The port is proposed in [librespot PR #1838](https://github.com/librespot-org/librespot/pull/1838)
+and is pending inclusion in Spotifast's approved librespot dependency.
+The current dependency remains limited to 44.1 kHz stereo and cannot queue
+`spotify:local:` entries.
 
 ## Not available
 
@@ -195,9 +209,11 @@ The Web API and librespot do not provide these features:
   playlists or search, and no way to feed the equalizer and visualisers.
   Spotifast will reconsider it if Spotify offers a supported desktop path.
   See [issue #965](https://github.com/crmne/spotifast/issues/965).
-- **Local files from Spotify's Local Files playlist.** librespot cannot play
-  that playlist; add the songs to another playlist first. Local files on other
-  computers or phones are not shared either: Spotify keeps only their names.
+- **Spotify's Local Files playlist and local-file uploads.** librespot cannot
+  read that special playlist. Spotifast's **Local Files** page indexes this
+  computer's source folders independently. Spotifast cannot add those files
+  to Spotify playlists, send their audio to another Connect device, or fetch
+  local files from other computers or phones. Spotify keeps only their names.
 - **Audiobooks.** librespot does not play them. Spotify lists some
   audiobooks among saved shows; since 0.10.0, Spotifast asks the
   librespot session which ones and leaves them out of the Podcasts shelf.

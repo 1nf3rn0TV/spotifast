@@ -326,6 +326,21 @@ user can open. On Windows, `instance.key` holds the loopback port and a
 random token that every request must carry. Spotifast writes them on each
 start; nothing in them needs keeping.
 
+## Local files
+
+**Settings > Playback on this computer > Local files > Choose folder** selects
+one folder to scan, including its subfolders. The Library's **Local Files** page
+appears automatically when a folder is configured. Choosing another folder
+replaces it; **Remove** clears the folder and hides the Library entry without deleting
+files. The existing `local_files_folder` field in `settings.json` stores the
+path. The index is rebuilt in memory, using the same metadata lookup as
+librespot playback. No audio files are copied or uploaded.
+
+**Rescan** refreshes the index after files or tags change. Changing the folder
+or rescanning restarts playback on this computer to refresh the player's
+lookup too. See [Local files](/using-spotifast/#local-files) for supported
+formats and playback requirements.
+
 ## settings.json
 
 Settings are stored in one readable JSON file and written atomically. Its
@@ -341,7 +356,7 @@ main fields are:
 | `audio_backend` | platform | `pulseaudio` or `rodio` on Linux. `rodio` is Spotifast's own output, through ALSA; librespot's separate rodio backend is no longer built in, and a backend this build lacks plays through Spotifast's own output |
 | `audio_device` | `null` | The output local playback uses, by the name **Audio output** in the device picker lists; `null` is the system default. A device that is not there plays through the default. With the `pulseaudio` backend it names a PulseAudio sink instead, and the picker does not list outputs |
 | `audio_cache_mb` | `1024` | On-disk audio cache budget |
-| `local_files_folder` | `null` | Folder, with its subfolders, that a playlist's local files play from |
+| `local_files_folder` | `null` | Music folder searched with its subfolders; configuring it shows Local Files in the Library sidebar |
 | `theme` | `system` | Follow the system appearance by default; explicit `dark` and `light` choices remain available |
 | `language` | `system` | Since 0.10.0: the interface language. `system` follows the operating system's preferred languages and falls back to English; a tag such as `es`, `de-DE`, `pt-BR` or `zh-Hant` selects that language. An unknown tag follows the system |
 | `custom_theme` | `null` | Selected JSON filename from the `themes` folder |
