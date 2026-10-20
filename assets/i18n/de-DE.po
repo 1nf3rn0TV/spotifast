@@ -3918,6 +3918,62 @@ msgstr ""
 "Grafiktreiber oder schalte die GPU-Beschleunigung der virtuellen Maschine "
 "ein. {url} öffnen, um mehr zu erfahren?"
 
+#: src/ui/sidebar.rs:1097 src/ui/local_files.rs:17
+msgid "Local Files"
+msgstr "Lokale Dateien"
+
+#: src/app.rs:9246 src/app.rs:11341
+msgid "Choose this computer to play an available local file"
+msgstr "Wähle diesen Computer, um eine verfügbare lokale Datei abzuspielen"
+
+#: src/app.rs:10925
+msgid "Local files cannot be added to Spotify playlists"
+msgstr "Lokale Dateien können nicht zu Spotify-Playlists hinzugefügt werden"
+
+#: src/ui/settings.rs:347 src/ui/local_files.rs:26
+msgid ""
+"Index audio from a folder on this computer. Local files play on this "
+"computer only."
+msgstr ""
+"Audiodateien aus einem Ordner auf diesem Computer erfassen. Lokale Dateien "
+"werden nur auf diesem Computer abgespielt."
+
+#: src/ui/settings.rs:1011 src/ui/local_files.rs:139
+msgid "Rescan"
+msgstr "Erneut durchsuchen"
+
+#. Translators: {count} is a number of indexed audio files.
+#: src/ui/local_files.rs:47
+#, rust-format
+msgid "{count} local file"
+msgid_plural "{count} local files"
+msgstr[0] "{count} lokale Datei"
+msgstr[1] "{count} lokale Dateien"
+
+#: src/ui/local_files.rs:63
+msgid "Supports MP3 and FLAC. Local files play on this computer only."
+msgstr ""
+"Unterstützt MP3 und FLAC. Lokale Dateien werden nur auf diesem Computer "
+"abgespielt."
+
+#: src/ui/local_files.rs:78
+msgid "Select This computer in the device picker to play local files."
+msgstr ""
+"Wähle „Dieser Computer“ in der Geräteauswahl, um lokale Dateien abzuspielen."
+
+#: src/ui/local_files.rs:128
+msgid "Change folder"
+msgstr "Ordner ändern"
+
+#: src/ui/local_files.rs:168
+msgid "No local files found"
+msgstr "Keine lokalen Dateien gefunden"
+
+#: src/ui/local_files.rs:171
+msgid "Subfolders are included. Rescan after changing files."
+msgstr ""
+"Unterordner werden einbezogen. Nach Dateiänderungen erneut durchsuchen."
+
 #~ msgid "Spotify's own player, with lossless support."
 #~ msgstr "Spotifys eigener Player mit verlustfreiem Audio."
 

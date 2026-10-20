@@ -3908,6 +3908,63 @@ msgstr ""
 "PC o máquina virtual no lo ofrece. Instala el controlador gráfico o activa "
 "la aceleración por GPU de la máquina virtual. ¿Abrir {url} para saber más?"
 
+#: src/ui/sidebar.rs:1097 src/ui/local_files.rs:17
+msgid "Local Files"
+msgstr "Archivos locales"
+
+#: src/app.rs:9246 src/app.rs:11341
+msgid "Choose this computer to play an available local file"
+msgstr "Elige esta computadora para reproducir un archivo local disponible"
+
+#: src/app.rs:10925
+msgid "Local files cannot be added to Spotify playlists"
+msgstr "Los archivos locales no se pueden añadir a las playlists de Spotify"
+
+#: src/ui/settings.rs:347 src/ui/local_files.rs:26
+msgid ""
+"Index audio from a folder on this computer. Local files play on this "
+"computer only."
+msgstr ""
+"Indexa el audio de una carpeta de esta computadora. Los archivos locales "
+"solo se reproducen en esta computadora."
+
+#: src/ui/settings.rs:1011 src/ui/local_files.rs:139
+msgid "Rescan"
+msgstr "Volver a buscar"
+
+#. Translators: {count} is a number of indexed audio files.
+#: src/ui/local_files.rs:47
+#, rust-format
+msgid "{count} local file"
+msgid_plural "{count} local files"
+msgstr[0] "{count} archivo local"
+msgstr[1] "{count} archivos locales"
+
+#: src/ui/local_files.rs:63
+msgid "Supports MP3 and FLAC. Local files play on this computer only."
+msgstr ""
+"Admite MP3 y FLAC. Los archivos locales solo se reproducen en esta "
+"computadora."
+
+#: src/ui/local_files.rs:78
+msgid "Select This computer in the device picker to play local files."
+msgstr ""
+"Selecciona «Esta computadora» en el selector de dispositivos para reproducir "
+"archivos locales."
+
+#: src/ui/local_files.rs:128
+msgid "Change folder"
+msgstr "Cambiar carpeta"
+
+#: src/ui/local_files.rs:168
+msgid "No local files found"
+msgstr "No se encontraron archivos locales"
+
+#: src/ui/local_files.rs:171
+msgid "Subfolders are included. Rescan after changing files."
+msgstr ""
+"Se incluyen las subcarpetas. Vuelve a buscar después de cambiar los archivos."
+
 #~ msgid "Spotify's own player, with lossless support."
 #~ msgstr "El reproductor de Spotify, con audio sin pérdida."
 
