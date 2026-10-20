@@ -334,27 +334,33 @@ fn section(
 /// work while drawing Settings.
 fn local_files_detail(app: &App) -> String {
     let locale = app.locale;
+    let Some(folder) = app.settings.local_files_folder() else {
+        return gettext(
+            locale,
+            "Index audio from a folder on this computer. Local files play on this computer only.",
+        )
+        .into_owned();
+    };
+    let folder = folder.display().to_string();
     if app.local_files_scanning {
-        return gettext(locale, "Looking for songs in your sources…").into_owned();
+        // Translators: {folder} is a folder on this computer.
+        return gettext(locale, "Looking for songs in {folder}…").replace("{folder}", &folder);
     }
     if let Some(error) = &app.local_files_error {
         return error.clone();
     }
     let Some(items) = app.local_library.get() else {
-        return gettext(
-            locale,
-            "Index audio from folders on this computer. Local files play on this computer only.",
-        )
-        .into_owned();
+        return folder;
     };
     ngettext(
         locale,
-        // Translators: {count} is a number of indexed audio files.
-        "{count} local file. Plays on this computer only.",
-        "{count} local files. Play on this computer only.",
+        // Translators: {count} is a number of songs, {folder} a folder on this computer.
+        "{count} song in {folder}",
+        "{count} songs in {folder}",
         items.len() as u32,
     )
     .replace("{count}", &items.len().to_string())
+    .replace("{folder}", &folder)
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
@@ -711,7 +717,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         )
         .when(cfg!(target_os = "macos")),
-        RowText::new(gettext(locale, "Show Local Files"), local_files_detail(app)),
+        RowText::new(gettext(locale, "Local files"), local_files_detail(app)),
         RowText::new(
             show_in_dock.clone(),
             gettext(
@@ -1023,38 +1029,55 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     }
                 });
             });
-            filtered_row(ui, &palette, &needle, &playback, &playback_rows[15], |ui| {
-                let mut show = app.settings.show_local_files;
-                if widgets::switch(
-                    ui,
-                    &palette,
-                    &gettext(locale, "Show Local Files"),
-                    &mut show,
-                )
-                .changed()
-                {
-                    app.actions.push(Action::SetShowLocalFiles(show));
-                }
-            });
-            if app.settings.show_local_files && playback_rows[15].matches(&needle, &playback) {
-                widgets::setting_row_sized(
-                    ui,
-                    &palette,
-                    &gettext(locale, "Sources"),
-                    &gettext(
-                        locale,
-                        "Subfolders are included. Rescan after changing files.",
-                    ),
-                    260.0,
-                    |ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
+            let choose_folder = gettext(locale, "Choose folder");
+            let remove_folder = gettext(locale, "Remove");
+            let rescan = gettext(locale, "Rescan");
+            let has_folder = app.settings.local_files_folder().is_some();
+            // Pill buttons are a little wider than soft ones; icon buttons
+            // also need room. Narrow windows put them under the text.
+            let pill_width = |label: &str| theme::soft_button_width(ui, label) + 16.0;
+            let folder_controls_width = pill_width(&choose_folder)
+                + if has_folder {
+                    pill_width(&remove_folder)
+                        + theme::soft_button_width(ui, &open_folder)
+                        + theme::soft_button_width(ui, &rescan)
+                        + 44.0
+                        + 18.0
+                } else {
+                    0.0
+                };
+            filtered_row_sized(
+                ui,
+                &palette,
+                &needle,
+                &playback,
+                &playback_rows[15],
+                folder_controls_width,
+                |ui| {
+                    // The control area lays out right-to-left: add the rightmost item first.
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if has_folder {
+                        if theme::pill_button(ui, &palette, &remove_folder, false).clicked() {
+                            app.actions.push(Action::ForgetLocalFilesFolder);
+                        }
+                        if theme::soft_button(
+                            ui,
+                            &palette,
+                            Some(Icon::ExternalLink),
+                            &open_folder,
+                            false,
+                        )
+                        .clicked()
+                        {
+                            app.actions.push(Action::OpenLocalFilesFolder);
+                        }
                         if ui
                             .add_enabled_ui(!app.local_files_scanning, |ui| {
                                 theme::soft_button(
                                     ui,
                                     &palette,
                                     Some(Icon::Refresh),
-                                    &gettext(locale, "Rescan"),
+                                    &rescan,
                                     false,
                                 )
                             })
@@ -1063,37 +1086,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         {
                             app.actions.push(Action::RescanLocalFiles);
                         }
-                        if theme::pill_button(ui, &palette, &gettext(locale, "Add a source"), false)
-                            .clicked()
-                        {
-                            app.actions.push(Action::ChooseLocalFilesFolder);
-                        }
-                    },
-                );
-                for source in app.settings.local_files_folders() {
-                    widgets::setting_row_sized(
-                        ui,
-                        &palette,
-                        &source.display().to_string(),
-                        "",
-                        100.0,
-                        |ui| {
-                            if theme::soft_button(
-                                ui,
-                                &palette,
-                                Some(Icon::Trash),
-                                &gettext(locale, "Remove"),
-                                false,
-                            )
-                            .clicked()
-                            {
-                                app.actions
-                                    .push(Action::RemoveLocalFilesSource(source.clone()));
-                            }
-                        },
-                    );
-                }
-            }
+                    }
+                    if theme::pill_button(ui, &palette, &choose_folder, false).clicked() {
+                        app.actions.push(Action::ChooseLocalFilesFolder);
+                    }
+                },
+            );
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[10], |ui| {
                 // The control area lays out right-to-left: add the rightmost item first.
                 ui.horizontal(|ui| {

@@ -1,4 +1,4 @@
-//! Audio indexed from folders on this computer.
+//! Audio indexed from a folder on this computer.
 
 use std::sync::Arc;
 
@@ -14,7 +14,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
     let title = gettext(locale, "Local Files");
-    if !app.settings.show_local_files {
+    if app.settings.local_files_folder().is_none() {
         widgets::empty_state(
             ui,
             &palette,
@@ -22,11 +22,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             &title,
             &gettext(
                 locale,
-                "Turn on Show Local Files in Settings to browse your audio.",
+                "Index audio from a folder on this computer. Local files play on this computer only.",
             ),
         );
-        if theme::pill_button(ui, &palette, &gettext(locale, "Settings"), false).clicked() {
-            app.actions.push(Action::Open(Page::Settings));
+        if theme::pill_button(ui, &palette, &gettext(locale, "Choose folder"), false).clicked() {
+            app.actions.push(Action::ChooseLocalFilesFolder);
         }
         return;
     }
@@ -120,14 +120,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 index: 0,
             });
         }
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::Plus),
-            &gettext(locale, "Add a source"),
-            false,
-        )
-        .clicked()
+        if theme::soft_button(ui, &palette, None, &gettext(locale, "Change folder"), false)
+            .clicked()
         {
             app.actions.push(Action::ChooseLocalFilesFolder);
         }
@@ -169,7 +163,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             &gettext(locale, "No local files found"),
             &gettext(
                 locale,
-                "Add a source folder, or rescan after adding audio files.",
+                "Subfolders are included. Rescan after changing files.",
             ),
         );
         return;

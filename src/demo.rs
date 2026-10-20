@@ -1282,8 +1282,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     .iter()
                     .map(|item| crate::app::local_file_key(item.uri()))
                     .collect();
-                app.settings.show_local_files = true;
-                app.settings.local_files_sources = vec!["/home/you/Music".into()];
+                app.settings.local_files_folder = Some("/home/you/Music".into());
                 app.local_files = Some(("/home/you/Music".into(), std::sync::Arc::new(uris)));
                 app.local_library = Loadable::Loaded(std::sync::Arc::new(items));
                 app.local_files_scanning = false;
@@ -5106,6 +5105,53 @@ mod tests {
         assert_eq!(
             Page::decode(&Page::LocalFiles.encode()),
             Some(Page::LocalFiles)
+        );
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn local_files_sidebar_appears_automatically_for_the_configured_folder() {
+        let (ctx, mut app) = accessible_app("local-library-sidebar");
+        for folder in [None, Some("/home/you/Music"), Some("  "), None] {
+            app.settings.local_files_folder = folder.map(str::to_string);
+            accessible_frame(&ctx, &mut app, vec![]);
+            let tree = accessible_frame(&ctx, &mut app, vec![]);
+            let local_files = tree.nodes.iter().any(|(_, node)| {
+                node.label() == Some("Local Files") && node.role() == egui::accesskit::Role::Button
+            });
+            assert_eq!(
+                local_files,
+                app.settings.local_files_folder().is_some(),
+                "Local Files follows the existing folder setting: {folder:?}"
+            );
+        }
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn local_files_without_a_folder_offers_the_existing_folder_picker() {
+        let (ctx, mut app) = accessible_app("local-library-choose-folder");
+        let view = crate::ui::local_files::show;
+        view_frame(&ctx, &mut app, vec![], view);
+        let painted = view_frame(&ctx, &mut app, vec![], view);
+        let choose = painted
+            .iter()
+            .find(|(label, _)| label == "Choose folder")
+            .map(|(_, rect)| rect.center())
+            .expect("an empty Local Files page offers the folder picker");
+        assert!(!painted.iter().any(|(label, _)| label == "Show Local Files"));
+        view_frame(
+            &ctx,
+            &mut app,
+            pointer_click(choose, egui::PointerButton::Primary),
+            view,
+        );
+        assert!(
+            app.actions
+                .iter()
+                .any(|action| matches!(action, Action::ChooseLocalFilesFolder))
         );
         app.backend.shutdown();
     }

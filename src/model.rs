@@ -1307,11 +1307,8 @@ pub enum Action {
     /// Windows: draw Spotifast's own title bar instead of the standard one.
     SetCustomTitlebar(bool),
     OpenSkinsFolder,
-    /// Show or hide this computer's local audio library.
-    SetShowLocalFiles(bool),
-    /// Add a folder to this computer's local audio sources.
+    /// Choose or replace this computer's local audio folder.
     ChooseLocalFilesFolder,
-    RemoveLocalFilesSource(std::path::PathBuf),
     RescanLocalFiles,
     /// Stop playing local files.
     ForgetLocalFilesFolder,

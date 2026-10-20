@@ -154,8 +154,8 @@ librespot provides:
   playback session. Sonos receivers are discovered on the local network;
   the Web API alone cannot start or control them.
 - Songs and podcast episodes.
-- Local files from source folders chosen in Settings, including their
-  subfolders. **Show Local Files** adds a Library page for browsing and
+- Local files from the folder chosen in Settings, including its subfolders.
+  Configuring the folder adds a **Local Files** Library page for browsing and
   playing them. Spotifast reuses librespot's tag lookup so the page and player
   agree on each `spotify:local:` URI. Existing local entries in Spotify
   playlists resolve through the same lookup, matching artist, album, title
@@ -164,7 +164,7 @@ librespot provides:
   decoder they commonly need. Files the decoder cannot play are omitted from
   the index. WebM and video playback are unsupported;
   additional formats need upstream scanner and decoder support. **Rescan**
-  and source changes restart local playback to refresh the player's lookup.
+  and folder changes restart local playback to refresh the player's lookup.
   Files stay on this computer. See [Local files](/using-spotifast/#local-files)
   and [issue #3](https://github.com/crmne/spotifast/issues/3).
 

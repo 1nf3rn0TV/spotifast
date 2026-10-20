@@ -47,7 +47,7 @@ https://github.com/user-attachments/assets/a5f669ce-b3b7-4f8e-9933-976a78876c7e
 | Feature | What you can do |
 |---|---|
 | **Library and search** | Browse playlists, Liked Songs, albums, artists, and podcasts. Search the catalogue and edit playlists you own. |
-| **Local files** | Turn on **Show Local Files** in Settings, add source folders, and browse or play their songs from the Library. Supports MP3 and FLAC at 44.1 kHz stereo, on this computer. |
+| **Local files** | Choose a music folder in Settings to browse and play its songs from the Library. Subfolders are included. Supports MP3 and FLAC at 44.1 kHz stereo, on this computer. |
 | **Spotify Connect** | Play on this computer or control playback on your other devices, including Google Cast speakers and groups. Cast devices appear as they are discovered; frequently and recently chosen outputs rise to the top. |
 | **Queue** | Add songs to the queue, or choose **Play next** to put a song or selection first when playing on this computer. |
 | **Themes** | Choose light, dark, system appearance, or custom colours, with one theme for light mode and one for dark mode that switch with the system. On Omarchy, follow your desktop theme. |

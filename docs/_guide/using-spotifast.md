@@ -209,12 +209,11 @@ sidebar is not in compact mode.
 
 ## Local files
 
-In **Settings > Playback on this computer**, turn on **Show Local Files**.
-Choose **Add a source** and select a music folder. Add more sources the same
-way; their subfolders are included. A folder saved by an older version stays
-in the list. **Remove** stops indexing a source without deleting its files.
-Turning off **Show Local Files** hides the Library entry while keeping your
-sources and existing local-file playback from Spotify playlists.
+In **Settings > Playback on this computer > Local files**, select **Choose
+folder**. Its subfolders are included, and **Local Files** appears in the
+Library sidebar automatically. A previously saved folder works without setup.
+Choosing another folder replaces the current folder. **Remove** stops indexing
+the folder and hides the Library entry without deleting any files.
 
 Open **Local Files** in the Library sidebar to browse the indexed songs.
 Filter or sort the table, choose **Play** to start its displayed songs, or
@@ -232,9 +231,9 @@ WebM and video files are unsupported. The list uses the same metadata lookup
 as librespot playback, so songs with identical artist, album, title and
 length appear once. Files stay on your computer.
 
-Choose **Rescan** after adding files or changing their tags. Source changes
+Choose **Rescan** after adding files or changing their tags. Folder changes
 and Rescan restart playback on this computer so the player's file lookup
-matches the Library. Scans run in the background; an inaccessible source
+matches the Library. Scans run in the background; an inaccessible folder
 shows an error. Check that the folder or drive is available, then rescan.
 
 ## Playing a song from search

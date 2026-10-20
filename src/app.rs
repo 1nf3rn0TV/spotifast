@@ -2464,10 +2464,7 @@ impl App {
                     self.cover_checked(&id, request, images, result);
                 }
                 Event::LocalFilesFolderChosen(Some(folder)) => {
-                    if !self.settings.local_files_folders().contains(&folder) {
-                        self.settings.local_files_sources.push(folder);
-                        self.local_sources_changed();
-                    }
+                    self.set_local_files_folder(Some(folder));
                 }
                 Event::LocalFilesFolderChosen(None) => {}
                 Event::LocalFiles { folder, uris } => {
@@ -10229,17 +10226,12 @@ impl App {
         }
     }
 
-    /// Plays a playlist's `spotify:local:` songs from `folder`, or none.
+    /// Selects the folder used by the local library and playlist entries.
     /// The player reads the folder when it starts, so it restarts.
     pub(crate) fn set_local_files_folder(&mut self, folder: Option<std::path::PathBuf>) {
         self.settings.local_files_folder = folder
             .as_ref()
             .map(|folder| folder.to_string_lossy().into_owned());
-        self.settings.local_files_sources.clear();
-        self.local_sources_changed();
-    }
-
-    fn local_sources_changed(&mut self) {
         self.settings_dirty = true;
         self.local_files = None;
         self.local_library = Loadable::NotLoaded;
@@ -12068,22 +12060,6 @@ impl App {
             }
             Action::OpenSkinsFolder => self.open_folder(self.dirs.skins_dir()),
             Action::ChooseLocalFilesFolder => self.backend.choose_local_files_folder(),
-            Action::SetShowLocalFiles(show) => {
-                self.settings.show_local_files = show;
-                self.settings_dirty = true;
-                if !show && *self.page() == Page::LocalFiles {
-                    self.open(Page::Home);
-                }
-            }
-            Action::RemoveLocalFilesSource(folder) => {
-                if self.settings.local_files_folder().as_ref() == Some(&folder) {
-                    self.settings.local_files_folder = None;
-                }
-                self.settings
-                    .local_files_sources
-                    .retain(|source| source != &folder);
-                self.local_sources_changed();
-            }
             Action::RescanLocalFiles => {
                 self.scan_local_library();
                 self.actions.push(Action::RestartEngine);
@@ -26090,7 +26066,7 @@ mod tests {
         assert!(app.actions.is_empty());
         app.apply(Action::ForgetLocalFilesFolder, &egui::Context::default());
         assert_eq!(app.settings.local_files_folder, None);
-        assert!(app.settings.local_files_sources.is_empty());
+        assert!(app.settings.local_files_folders().is_empty());
         assert!(app.local_files.is_none());
         assert!(matches!(app.actions.as_slice(), [Action::RestartEngine]));
     }
@@ -26098,7 +26074,7 @@ mod tests {
     fn indexed_local_app() -> (App, PlayableItem) {
         let mut app = headless_app();
         app.backend.set_offline(true);
-        app.settings.local_files_sources = vec![PathBuf::from("/music")];
+        app.settings.local_files_folder = Some("/music".into());
         let item = PlayableItem::Track(Track {
             uri: "spotify:local:Artist:Album:Recording:180".into(),
             name: "Recording".into(),
@@ -26128,6 +26104,45 @@ mod tests {
     }
 
     #[test]
+    fn replacing_or_removing_the_local_folder_rejects_its_previous_scan() {
+        let (mut app, item) = indexed_local_app();
+        let previous_generation = app.local_files_generation;
+        let previous = Arc::new(crate::local_files::Library {
+            tracks: Arc::new(vec![item.clone()]),
+            uris: Arc::new(HashSet::from([item.uri().into()])),
+        });
+        app.handle_backend_events(vec![Event::LocalFilesFolderChosen(Some(
+            "/recordings".into(),
+        ))]);
+        assert_eq!(
+            app.settings.local_files_folder.as_deref(),
+            Some("/recordings")
+        );
+        assert_eq!(
+            app.settings.local_files_folders(),
+            [PathBuf::from("/recordings")]
+        );
+        assert!(app.local_files_scanning);
+        assert!(matches!(app.local_library, Loadable::Loading));
+        assert!(!app.local_file_available(item.uri()));
+        app.handle_backend_events(vec![Event::LocalLibrary {
+            generation: previous_generation,
+            result: Ok(Arc::clone(&previous)),
+        }]);
+        assert!(app.local_files_scanning);
+        assert!(matches!(app.local_library, Loadable::Loading));
+        app.apply(Action::ForgetLocalFilesFolder, &egui::Context::default());
+        app.handle_backend_events(vec![Event::LocalLibrary {
+            generation: previous_generation,
+            result: Ok(previous),
+        }]);
+        assert!(app.settings.local_files_folder().is_none());
+        assert!(!app.local_files_scanning);
+        assert!(app.local_library.get().unwrap().is_empty());
+        assert!(!app.local_file_available(item.uri()));
+    }
+
+    #[test]
     fn local_library_rejects_stale_scans_and_keeps_rows_on_refresh_failure() {
         let (mut app, item) = indexed_local_app();
         let revision = app.local_files_revision;
@@ -26148,10 +26163,7 @@ mod tests {
             Some("Source disconnected")
         );
         assert_eq!(app.local_library.get().unwrap()[0].uri(), item.uri());
-        app.apply(
-            Action::RemoveLocalFilesSource(PathBuf::from("/music")),
-            &egui::Context::default(),
-        );
+        app.apply(Action::ForgetLocalFilesFolder, &egui::Context::default());
         assert!(app.local_library.get().unwrap().is_empty());
         assert!(!app.local_file_available(item.uri()));
         assert!(app.settings_dirty);

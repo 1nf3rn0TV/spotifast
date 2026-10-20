@@ -265,10 +265,6 @@ pub struct Settings {
     /// The folder, searched with its subfolders, that a playlist's
     /// `spotify:local:` songs play from; `None` plays none.
     pub local_files_folder: Option<String>,
-    /// Show the indexed songs from this computer in the Library sidebar.
-    pub show_local_files: bool,
-    /// Additional folders searched recursively for audio files.
-    pub local_files_sources: Vec<PathBuf>,
     pub theme: ThemeChoice,
     /// The interface language; older files without it follow the system.
     pub language: LanguageChoice,
@@ -472,8 +468,6 @@ impl Default for Settings {
             audio_backend: None,
             audio_device: None,
             local_files_folder: None,
-            show_local_files: false,
-            local_files_sources: Vec::new(),
             audio_buffer_ms: default_buffer_ms(),
             audio_cache: true,
             audio_cache_mb: 1024,
@@ -567,20 +561,9 @@ impl Settings {
             .map(std::path::PathBuf::from)
     }
 
-    /// Source folders, including the folder saved by older versions. Keep
-    /// their order and scan each distinct path once.
+    /// The configured folder in the form expected by the library scanner.
     pub fn local_files_folders(&self) -> Vec<PathBuf> {
-        let mut folders = Vec::new();
-        for folder in self
-            .local_files_folder()
-            .into_iter()
-            .chain(self.local_files_sources.iter().cloned())
-        {
-            if !folder.as_os_str().is_empty() && !folders.contains(&folder) {
-                folders.push(folder);
-            }
-        }
-        folders
+        self.local_files_folder().into_iter().collect()
     }
 
     /// The one palette shown whatever the system's appearance: a chosen
@@ -1022,29 +1005,31 @@ mod tests {
     use super::Settings;
 
     #[test]
-    fn local_file_sources_preserve_legacy_settings_and_deduplicate_paths() {
+    fn local_files_reuses_the_existing_folder_setting() {
         use std::path::PathBuf;
 
-        let mut older: Settings = serde_json::from_value(serde_json::json!({
+        let older: Settings = serde_json::from_value(serde_json::json!({
             "local_files_folder": "Music"
         }))
         .unwrap();
-        assert!(!older.show_local_files);
+        assert_eq!(older.local_files_folder(), Some(PathBuf::from("Music")));
         assert_eq!(older.local_files_folders(), vec![PathBuf::from("Music")]);
-        older.show_local_files = true;
-        older.local_files_sources = vec!["Music".into(), "Recordings".into(), PathBuf::new()];
         let saved = serde_json::to_value(&older).unwrap();
+        assert_eq!(saved["local_files_folder"], "Music");
+        assert!(saved.get("show_local_files").is_none());
+        assert!(saved.get("local_files_sources").is_none());
         let restored: Settings = serde_json::from_value(saved).unwrap();
-        assert!(restored.show_local_files);
-        assert_eq!(
-            restored.local_files_folders(),
-            vec![PathBuf::from("Music"), PathBuf::from("Recordings")]
-        );
-        older.local_files_folder = Some(" ".into());
-        assert_eq!(
-            older.local_files_folders(),
-            vec![PathBuf::from("Music"), PathBuf::from("Recordings")]
-        );
+        assert_eq!(restored.local_files_folder.as_deref(), Some("Music"));
+        assert_eq!(restored.local_files_folders(), vec![PathBuf::from("Music")]);
+
+        for folder in [None, Some(""), Some(" \t")] {
+            let settings = Settings {
+                local_files_folder: folder.map(str::to_owned),
+                ..Settings::default()
+            };
+            assert_eq!(settings.local_files_folder(), None);
+            assert!(settings.local_files_folders().is_empty());
+        }
     }
 
     #[test]
