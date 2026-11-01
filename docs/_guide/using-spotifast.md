@@ -232,7 +232,8 @@ while this computer is the active player.
 See [playback capabilities](/what-spotify-allows/#librespot-playback).
 Local files cannot play on another Connect device or be added to Spotify
 playlists from Spotifast. Playback still requires Spotify Premium and
-**Set up playback here** in the device menu.
+**Set up playback here** in the device menu. Select the built-in player for
+local files; Soloist does not accept files from this computer.
 
 Supported playback is **MP3 and FLAC from 8 to 384 kHz**, including mono
 and surround files, which librespot converts to stereo. MP4 and M4P files

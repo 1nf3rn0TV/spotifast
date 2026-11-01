@@ -65,6 +65,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .into_owned(),
             ),
             byline: vec![(count, None)],
+            byline_tooltip: None,
             avatar: None,
             round: false,
         },

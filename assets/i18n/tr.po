@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-11-01 12:16+0100\n"
+"POT-Creation-Date: 2026-11-01 12:28+0100\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -28,12 +28,12 @@ msgstr "{name} duraklat"
 msgid "Play {name}"
 msgstr "{name} çal"
 
-#: src/ui/sidebar.rs:302 src/app.rs:3673 src/app.rs:23851
+#: src/ui/sidebar.rs:302 src/app.rs:3673 src/app.rs:23852
 #: src/ui/collection.rs:2147 src/ui/collection.rs:2376
 msgid "Playlist"
 msgstr "Çalma listesi"
 
-#: src/ui/sidebar.rs:312 src/ui/friends.rs:304 src/app.rs:3647 src/app.rs:23856
+#: src/ui/sidebar.rs:312 src/ui/friends.rs:304 src/app.rs:3647 src/app.rs:23857
 #: src/ui/collection.rs:2369 src/ui/home.rs:93 src/ui/keys.rs:337
 #: src/ui/winamp/playlist.rs:653
 msgid "Liked Songs"
@@ -168,7 +168,7 @@ msgid "Sort by recently played"
 msgstr "Son çalınanlara göre sırala"
 
 #: src/ui/sidebar.rs:2001 src/ui/player_bar.rs:800 src/ui/widgets.rs:1224
-#: src/ui/artist.rs:396 src/ui/collection.rs:302 src/ui/local_files.rs:117
+#: src/ui/artist.rs:396 src/ui/collection.rs:302 src/ui/local_files.rs:118
 #: src/ui/new_releases.rs:117 src/ui/prerelease.rs:309 src/ui/search.rs:408
 #: src/ui/show.rs:390
 msgid "Play"
@@ -440,7 +440,7 @@ msgid "No timed lyrics for this track."
 msgstr "Bu parça için senkronize şarkı sözü yok."
 
 #: src/ui/lyrics.rs:462 src/ui/widgets.rs:2841 src/ui/widgets.rs:2881
-#: src/ui/widgets.rs:2909 src/app.rs:14007 src/ui/collection.rs:910
+#: src/ui/widgets.rs:2909 src/app.rs:14008 src/ui/collection.rs:910
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
@@ -650,7 +650,7 @@ msgstr "DİNLENME"
 msgid "Sort by duration"
 msgstr "Süreye göre sırala"
 
-#: src/ui/widgets.rs:2920 src/app.rs:14216 src/app.rs:14230
+#: src/ui/widgets.rs:2920 src/app.rs:14217 src/app.rs:14231
 msgid "Network connection error. Check your connection."
 msgstr "Ağ bağlantısı hatası. Bağlantınızı kontrol edin."
 
@@ -863,7 +863,7 @@ msgid "Queue cleared"
 msgstr "Sıra temizlendi"
 
 #. Translators: Keep {date} unchanged. It is a date in YYYY-MM-DD form.
-#: src/app.rs:6589 src/app.rs:23841
+#: src/app.rs:6589 src/app.rs:23842
 #, rust-format
 msgid "Queue {date}"
 msgstr "Sıra {date}"
@@ -1019,7 +1019,7 @@ msgstr "Spotifast bu tür bir Spotify bağlantısını açamaz"
 msgid "Nothing is playing. Pick something first"
 msgstr "Hiçbir şey çalmıyor. Önce bir şey seçin"
 
-#: src/app.rs:9466 src/app.rs:11609
+#: src/app.rs:9466 src/app.rs:11610
 msgid "Choose this computer to play an available local file"
 msgstr "Kullanılabilir bir yerel dosyayı çalmak için bu bilgisayarı seçin"
 
@@ -1077,41 +1077,41 @@ msgstr[1] "{count} şarkı sıraya eklendi"
 msgid "{name} added to queue"
 msgstr "{name} sıraya eklendi"
 
-#: src/app.rs:11155
+#: src/app.rs:11156
 msgid "Local files cannot be added to Spotify playlists"
 msgstr "Yerel dosyalar Spotify çalma listelerine eklenemez"
 
-#: src/app.rs:11290
+#: src/app.rs:11291
 msgid "The clipboard has no Spotify song links"
 msgstr "Panoda Spotify şarkı bağlantısı yok"
 
 #. Translators: {count} is the number of pasted links that failed.
-#: src/app.rs:11371
+#: src/app.rs:11372
 #, rust-format
 msgid "{count} pasted link could not be added"
 msgid_plural "{count} pasted links could not be added"
 msgstr[0] "Yapıştırılan {count} bağlantı eklenemedi"
 msgstr[1] "Yapıştırılan {count} bağlantı eklenemedi"
 
-#: src/app.rs:12110
+#: src/app.rs:12111
 msgid "Spotify doesn't let apps remove a playlist description, so it was kept"
 msgstr ""
 "Spotify uygulamaların çalma listesi açıklamasını silmesine izin vermiyor, bu "
 "nedenle korundu"
 
-#: src/app.rs:12172 src/app.rs:12185
+#: src/app.rs:12173 src/app.rs:12186
 msgid "Link copied"
 msgstr "Bağlantı kopyalandı"
 
 #. Translators: {count} is a number of song links, always more than one.
-#: src/app.rs:12189
+#: src/app.rs:12190
 #, rust-format
 msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "{count} bağlantı kopyalandı"
 msgstr[1] "{count} bağlantı kopyalandı"
 
-#: src/app.rs:12483
+#: src/app.rs:12484
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
@@ -1119,77 +1119,77 @@ msgstr ""
 "Spotify uygulamaların çalma listelerinizi yeniden sıralamasına izin "
 "vermiyor, bu nedenle bu sıra bu bilgisayara kaydedildi"
 
-#: src/app.rs:12629
+#: src/app.rs:12630
 msgid "Restarting local playback"
 msgstr "Yerel çalma yeniden başlatılıyor"
 
-#: src/app.rs:12665
+#: src/app.rs:12666
 msgid "Local playback needs Spotify Premium"
 msgstr "Yerel çalma için Spotify Premium gerekir"
 
-#: src/app.rs:12715
+#: src/app.rs:12716
 msgid "Play history cleared"
 msgstr "Çalma geçmişi temizlendi"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app.rs:12726
+#: src/app.rs:12727
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} MB albüm kapağı temizlendi"
 
 #. Translators: {error} is an error message.
-#: src/app.rs:12732
+#: src/app.rs:12733
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Albüm kapakları temizlenemedi: {error}"
 
-#: src/app.rs:12963
+#: src/app.rs:12964
 msgid "Downloading MilkDrop preset packs"
 msgstr "MilkDrop hazır ayar paketleri indiriliyor"
 
 #. Translators: {name} is the name of a visualizer preset pack.
-#: src/app.rs:12997
+#: src/app.rs:12998
 #, rust-format
 msgid "Downloading {name} presets"
 msgstr "{name} hazır ayarları indiriliyor"
 
-#: src/app.rs:14150
+#: src/app.rs:14151
 msgid "Couldn't start playback"
 msgstr "Çalma başlatılamadı"
 
-#: src/app.rs:14151
+#: src/app.rs:14152
 msgid "Couldn't pause"
 msgstr "Duraklatılamadı"
 
-#: src/app.rs:14152
+#: src/app.rs:14153
 msgid "Couldn't skip"
 msgstr "Atlanamadı"
 
-#: src/app.rs:14153
+#: src/app.rs:14154
 msgid "Couldn't go back"
 msgstr "Geri gidilemedi"
 
-#: src/app.rs:14154
+#: src/app.rs:14155
 msgid "Couldn't seek"
 msgstr "Konum değiştirilemedi"
 
-#: src/app.rs:14155
+#: src/app.rs:14156
 msgid "Couldn't change the volume"
 msgstr "Ses düzeyi değiştirilemedi"
 
-#: src/app.rs:14156
+#: src/app.rs:14157
 msgid "Couldn't change shuffle"
 msgstr "Karışık çalma modu değiştirilemedi"
 
-#: src/app.rs:14157
+#: src/app.rs:14158
 msgid "Couldn't change repeat"
 msgstr "Tekrarlama modu değiştirilemedi"
 
-#: src/app.rs:14200 src/ui/mod.rs:435
+#: src/app.rs:14201 src/ui/mod.rs:435
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify şu anda bu bilgisayarın bu şarkıyı çalmasına izin vermiyor."
 
-#: src/app.rs:14207
+#: src/app.rs:14208
 msgid ""
 "No audio output device was found. Connect or enable one, then press play "
 "again."
@@ -1197,20 +1197,20 @@ msgstr ""
 "Hiçbir ses çıkış cihazı bulunamadı. Bir cihaz bağlayın veya etkinleştirin, "
 "ardından tekrar çala basın."
 
-#: src/app.rs:14221
+#: src/app.rs:14222
 msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr ""
 "Spotify bu çalma listesindeki şarkıları üçüncü taraf uygulamaların erişimine "
 "açmıyor."
 
-#: src/app.rs:14345
+#: src/app.rs:14346
 msgid "Spotify sign-in expired. Sign in again, then retry the cover upload."
 msgstr ""
 "Spotify oturumunuzun süresi doldu. Tekrar giriş yapın ve kapak yüklemeyi "
 "yeniden deneyin."
 
-#: src/app.rs:14350
+#: src/app.rs:14351
 msgid ""
 "Spotify refused this cover. Check that you own the playlist, then sign in "
 "again to grant image upload permission. If using a personal app, reconnect "
@@ -1220,19 +1220,19 @@ msgstr ""
 "ve görsel yükleme izni vermek için yeniden giriş yapın. Kişisel bir uygulama "
 "kullanıyorsanız Ayarlar'dan da yeniden bağlayın."
 
-#: src/app.rs:14354
+#: src/app.rs:14355
 msgid "Spotify rejected the image size. Choose a smaller image."
 msgstr "Spotify görsel boyutunu reddetti. Daha küçük bir görsel seçin."
 
 #. Translators: {error} is an error message.
-#: src/app.rs:14357
+#: src/app.rs:14358
 #, rust-format
 msgid "Couldn't upload the cover: {error}. Try again."
 msgstr "Kapak yüklenemedi: {error}. Yeniden deneyin."
 
 #. Translators: Keep {track} unchanged. It is the name of the song,
 #. playlist, album, or artist the radio is based on, not translated.
-#: src/app.rs:23861 src/app/radio.rs:38
+#: src/app.rs:23862 src/app/radio.rs:38
 #, rust-format
 msgid "{track} Radio"
 msgstr "{track} Radyosu"
@@ -1639,7 +1639,7 @@ msgstr "Klasör seç"
 msgid "Remove"
 msgstr "Kaldır"
 
-#: src/ui/settings.rs:1087 src/ui/local_files.rs:139
+#: src/ui/settings.rs:1087 src/ui/local_files.rs:140
 msgid "Rescan"
 msgstr "Yeniden tara"
 
@@ -2544,7 +2544,7 @@ msgstr "Karışık çalmayı kapat"
 msgid "Save as playlist"
 msgstr "Çalma listesi olarak kaydet"
 
-#: src/ui/collection.rs:445 src/ui/local_files.rs:154
+#: src/ui/collection.rs:445 src/ui/local_files.rs:155
 msgid "Filter"
 msgstr "Filtrele"
 
@@ -3113,19 +3113,19 @@ msgid "Supports MP3 and FLAC. Local files play on this computer only."
 msgstr ""
 "MP3 ve FLAC desteklenir. Yerel dosyalar yalnızca bu bilgisayarda çalınır."
 
-#: src/ui/local_files.rs:78
+#: src/ui/local_files.rs:79
 msgid "Select This computer in the device picker to play local files."
 msgstr "Yerel dosyaları çalmak için cihaz listesinden “Bu bilgisayar”ı seçin."
 
-#: src/ui/local_files.rs:128
+#: src/ui/local_files.rs:129
 msgid "Change folder"
 msgstr "Klasörü değiştir"
 
-#: src/ui/local_files.rs:168
+#: src/ui/local_files.rs:169
 msgid "No local files found"
 msgstr "Yerel dosya bulunamadı"
 
-#: src/ui/local_files.rs:171
+#: src/ui/local_files.rs:172
 msgid "Subfolders are included. Rescan after changing files."
 msgstr ""
 "Alt klasörler de dahildir. Dosyaları değiştirdikten sonra yeniden tarayın."

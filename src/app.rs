@@ -10938,7 +10938,8 @@ impl App {
     /// when the folder holds it (#1002).
     pub fn can_queue(&self, uri: &str) -> bool {
         !uri.starts_with(LOCAL_URI_PREFIX)
-            || (self.queue_locally_reorderable()
+            || (self.can_play_local_files()
+                && self.queue_locally_reorderable()
                 && self
                     .local_files
                     .as_ref()
@@ -29473,6 +29474,30 @@ mod tests {
         assert!(
             matches!(app.actions.last(), Some(Action::CreatePlaylist { add_uris, .. }) if add_uris == &["spotify:track:current"])
         );
+    }
+
+    #[test]
+    fn soloist_never_accepts_local_files_even_with_stale_builtin_state() {
+        for ready in [false, true] {
+            let (mut app, item) = indexed_local_app();
+            app.settings.soloist_enabled = true;
+            if ready {
+                app.soloist_status = crate::soloist::Status::Ready {
+                    name: "Soloist".into(),
+                    version: "test".into(),
+                    expires: u64::MAX,
+                };
+                app.soloist_device_id = Some("soloist".into());
+                assert!(!app.soloist_waiting());
+            }
+            assert!(!app.can_play_local_files());
+            assert!(!app.row_playable(&item));
+            app.play_request(PlayRequest::tracks(vec![item.uri().into()]), false);
+            assert!(app.backend.take_player_commands().is_empty());
+            assert!(app.queued_play.is_none());
+            assert!(!app.queue_one(item.uri().into(), item.name().into(), false));
+            assert!(app.backend.take_queue_requests().is_empty());
+        }
     }
 
     #[test]
